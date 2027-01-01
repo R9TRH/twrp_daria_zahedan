@@ -72,6 +72,9 @@ jobs:
           mkdir -p ~/twrp
           cd ~/twrp
           repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-14.1
+          # The tagged superproject manifest is unavailable in shallow clones;
+          # let repo use default.xml's revisions directly.
+          sed -i '/<superproject /d' "$HOME/twrp/.repo/manifest.xml"
           repo sync -c -j4 --force-sync --no-clone-bundle --no-tags
           df -h
 
@@ -94,25 +97,31 @@ jobs:
             git apply -v "$p"
           done
 
-      - name: Provide Guava for host java tools
+      - name: Provide host Java deps for platform-compat
         run: |
           set -euxo pipefail
-          GUAVA_DIR="$HOME/twrp/external/guava"
-          if [ ! -f "$GUAVA_DIR/Android.bp" ]; then
-            echo "external/guava missing after repo sync; cloning tag directly"
-            rm -rf "$GUAVA_DIR"
-            git clone --depth=1 -b android-14.0.0_r67 \
-              https://android.googlesource.com/platform/external/guava "$GUAVA_DIR"
-          fi
-          cd "$GUAVA_DIR"
-          for p in "$HOME/twrp/device/daria/zahedan/patches/external-guava/"*.patch; do
+          PATCHES="$HOME/twrp/device/daria/zahedan/patches"
+          for proj in external/guava external/jsr305; do
+            d="$HOME/twrp/$proj"
+            if [ ! -f "$d/Android.bp" ]; then
+              echo "$proj missing after repo sync; cloning tag directly"
+              rm -rf "$d"
+              git clone --depth=1 -b android-14.0.0_r67 \
+                "https://android.googlesource.com/platform/$proj" "$d"
+            fi
+          done
+          cd "$HOME/twrp/external/guava"
+          for p in "$PATCHES/external-guava/"*.patch; do
             git apply -v "$p"
           done
           curl -fsSL \
             https://repo1.maven.org/maven2/com/google/guava/guava/33.4.0-jre/guava-33.4.0-jre.jar \
             -o guava.jar
-          grep -n 'name: "guava"' Android.bp
           ls -lh guava.jar
+          cd "$HOME/twrp/tools/platform-compat"
+          for p in "$PATCHES/platform-compat/"*.patch; do
+            git apply -v "$p"
+          done
 
       - name: Build vendor_boot image
         run: |

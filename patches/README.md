@@ -27,6 +27,12 @@ binaries from `prebuilt/Android.mk`. Keeps `bootctl` and `update_engine_sideload
 
 ## external-guava/0001-guava-prebuilt.patch
 Apply from `external/guava` in the TWRP AOSP checkout. Replaces the `guava`
-`java_library` (whose host variant is disabled in this minimal
-`ALLOW_MISSING_DEPENDENCIES` build) with a `java_import_host` backed by a
-prebuilt Guava jar, so `tools/platform-compat` annotation processors build.
+`java_library` with a `java_import_host` backed by a prebuilt Guava jar
+(downloaded by CI to `external/guava/guava.jar`), so `tools/platform-compat`
+annotation processors build even when `external/guava` is not present in the
+shallow repo sync.
+
+## platform-compat/0001-add-jsr305.patch
+Apply from `tools/platform-compat`. Adds `jsr305` to `compat-processor`'s
+`static_libs` to provide `javax.annotation` (previously pulled in transitively
+through the AOSP `guava` library).

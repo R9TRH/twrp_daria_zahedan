@@ -1,0 +1,10 @@
+--- a/java/android/processor/compat/Android.bp
++++ b/java/android/processor/compat/Android.bp
+@@ -25,6 +25,7 @@
+     ],
+     static_libs: [
+         "guava",
++        "jsr305",
+     ],
+     openjdk9: {
+         javacflags: [
