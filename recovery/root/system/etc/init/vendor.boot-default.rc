@@ -1,0 +1,7 @@
+service vendor.boot-default /system/bin/hw/android.hardware.boot-service.mtk_recovery
+    interface aidl android.hardware.boot.IBootControl/default
+    class hal
+    user root
+    group root
+    disabled
+    seclabel u:r:recovery:s0

@@ -1,0 +1,97 @@
+firmware_directories /etc/firmware/ /odm/firmware/ /vendor/firmware/ /firmware/image/
+uevent_socket_rcvbuf_size 16M
+
+subsystem graphics
+    devname uevent_devpath
+    dirname /dev/graphics
+
+subsystem drm
+    devname uevent_devpath
+    dirname /dev/dri
+
+subsystem input
+    devname uevent_devpath
+    dirname /dev/input
+
+subsystem sound
+    devname uevent_devpath
+    dirname /dev/snd
+
+subsystem dma_heap
+   devname uevent_devname
+
+/dev/null                 0666   root       root
+/dev/zero                 0666   root       root
+/dev/full                 0666   root       root
+/dev/ptmx                 0666   root       root
+/dev/tty                  0666   root       root
+/dev/random               0666   root       root
+/dev/urandom              0666   root       root
+/dev/ashmem*              0666   root       root
+/dev/binder               0666   root       root
+/dev/hwbinder             0666   root       root
+/dev/vndbinder            0666   root       root
+/dev/hw_random            0600   root       root
+
+# block / by-name
+/dev/block/sdc                                   0660    root    system
+/dev/block/by-name/misc2     0660    root    system
+/dev/block/by-name/boot      0640    root    system
+/dev/block/by-name/recovery  0640    root    system
+/dev/block/by-name/secro     0640    root    system
+/dev/block/by-name/seccfg    0660    root    system
+/dev/block/by-name/proinfo   0660    root    system
+/dev/block/by-name/nvram     0660    root    system
+/dev/block/by-name/para      0660    root    system
+/dev/block/by-name/logo      0660    root    system
+/dev/block/by-name/logo_a    0660    root    system
+/dev/block/by-name/logo_b    0660    root    system
+/dev/block/by-name/frp       0660    root    system
+/dev/block/by-name/md1img    0640    root    system
+/dev/block/by-name/md1img_a  0640    root    system
+/dev/block/by-name/md1img_b  0640    root    system
+/dev/block/by-name/md1dsp    0660    root    system
+/dev/block/by-name/boot_para 0640    root    system
+/dev/block/by-name/otp       0640    root    system
+
+# UFS / SCSI / BSG for bootctrl libmtk_bsg
+/dev/ufs-bsg0             0660   system     system
+/dev/block/sda            0660   root       system
+/dev/block/sdb            0660   root       system
+/dev/block/sdc            0660   root       system
+/dev/block/sdd            0660   root       system
+/dev/sg*                  0660   root       system
+
+# TEE
+/dev/teei_config          0660   root       root
+/dev/teei_client          0660   root       root
+/dev/tee0                 0660   root       root
+/dev/teepriv0             0660   root       root
+/dev/tz_vfs               0660   root       root
+/dev/teei_fp              0660   root       root
+/dev/emmcrpmb0            0660   root       root
+/dev/rpmb0                0660   root       root
+
+# display / graphics
+/dev/ion                  0666   root       root
+/dev/mali0                0666   root       root
+/dev/graphics/fb0         0660   system     graphics
+/dev/mtk_disp_mgr         0660   system     graphics
+/dev/mtkfb_vsync          0660   system     graphics
+/dev/dri/*                0666   root       graphics
+
+# input / touch / brightness
+/dev/input/*              0660   root       input
+/dev/bus/usb/*            0660   root       usb
+
+# MTK misc
+/dev/trustzone            0660   root       drmrpc
+/dev/misc-sd              0660   root       system
+
+# leds
+/sys/devices/platform/leds-mt65xx/leds/green   delay_on      0664  system   system
+/sys/devices/platform/leds-mt65xx/leds/green   delay_off     0664  system   system
+/sys/devices/platform/leds-mt65xx/leds/red     delay_on      0664  system   system
+/sys/devices/platform/leds-mt65xx/leds/red     delay_off     0664  system   system
+/sys/devices/platform/leds-mt65xx/leds/blue    delay_on      0664  system   system
+/sys/devices/platform/leds-mt65xx/leds/blue    delay_off     0664  system   system

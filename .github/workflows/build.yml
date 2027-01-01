@@ -1,0 +1,119 @@
+name: Build TWRP (Zahedan, vendor_boot)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ android-12, android-14.1-zahedan-os6, main ]
+    paths-ignore:
+      - '*.md'
+      - 'README*'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      LC_ALL: C
+
+    steps:
+      - name: Checkout device tree
+        uses: actions/checkout@v4
+        with:
+          path: device-tree
+
+      - name: Free disk space
+        run: |
+          set -euxo pipefail
+          df -h
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL || true
+          sudo docker image prune -af || true
+          df -h
+
+      - name: Install build dependencies
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y \
+            bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
+            git git-lfs gnupg gperf imagemagick lib32ncurses-dev lib32readline-dev \
+            lib32z1-dev libelf-dev liblz4-tool libncurses5 libncurses5-dev \
+            libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush \
+            rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 \
+            python-is-python3 repo || true
+          # repo fallback (some images don't package it)
+          if ! command -v repo >/dev/null 2>&1; then
+            mkdir -p "$HOME/bin"
+            curl -sL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/bin/repo"
+            chmod a+x "$HOME/bin/repo"
+            echo "$HOME/bin" >> "$GITHUB_PATH"
+          fi
+          git lfs install
+          git config --global user.name "CI Builder"
+          git config --global user.email "ci@example.invalid"
+          git config --global color.ui false
+
+      - name: Sync TWRP AOSP minimal manifest (twrp-14.1)
+        run: |
+          set -euxo pipefail
+          mkdir -p ~/twrp
+          cd ~/twrp
+          repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-14.1
+          repo sync -c -j4 --force-sync --no-clone-bundle --no-tags
+          df -h
+
+      - name: Place device tree
+        run: |
+          set -euxo pipefail
+          mkdir -p ~/twrp/device/daria/zahedan
+          rsync -a --delete \
+            --exclude='.git' \
+            --exclude='.github' \
+            "$GITHUB_WORKSPACE/device-tree/" ~/twrp/device/daria/zahedan/
+          ls -la ~/twrp/device/daria/zahedan
+
+      - name: Apply recovery patches
+        run: |
+          set -euxo pipefail
+          cd ~/twrp/bootable/recovery
+          for p in ~/twrp/device/daria/zahedan/patches/*.patch; do
+            echo "Applying $p"
+            git apply -v "$p"
+          done
+
+      - name: Build vendor_boot image
+        run: |
+          set -euxo pipefail
+          cd ~/twrp
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export LC_ALL=C
+          source build/envsetup.sh
+          lunch twrp_zahedan-eng || lunch twrp_zahedan-ap2a-eng || true
+          mka -j4 vendorbootimage
+          echo "OUT=$OUT"
+          ls -lah "$OUT"/vendor_boot*.img "$OUT"/recovery*.img 2>/dev/null || true
+
+      - name: Verify vendor_boot contents
+        run: |
+          set -euxo pipefail
+          python3 "$GITHUB_WORKSPACE/device-tree/scripts/verify_vendor_boot.py" "$HOME/twrp/out/target/product/zahedan/vendor_boot.img" "$GITHUB_WORKSPACE/device-tree/prebuilt/dtb/zahedan.dtb"
+
+      - name: Collect artifacts
+        run: |
+          set -euxo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/artifacts"
+          OUT="$HOME/twrp/out/target/product/zahedan"
+          cp -v "$OUT/vendor_boot.img" "$GITHUB_WORKSPACE/artifacts/vendor_boot-zahedan-os6.img"
+          sha256sum "$GITHUB_WORKSPACE/artifacts/vendor_boot-zahedan-os6.img" | tee "$GITHUB_WORKSPACE/artifacts/sha256sum.txt"
+          python3 - <<'PY'
+          import os
+          p=os.path.expanduser('~/twrp/out/target/product/zahedan/vendor_boot.img')
+          print('vendor_boot size:', os.path.getsize(p))
+          PY
+
+      - name: Upload vendor_boot
+        uses: actions/upload-artifact@v4
+        with:
+          name: vendor_boot-zahedan-os6
+          path: artifacts/*
+          if-no-files-found: error
