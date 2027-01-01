@@ -9,4 +9,4 @@ PRODUCT_MAKEFILES := \
     $(LOCAL_DIR)/twrp_zahedan.mk
 
 COMMON_LUNCH_CHOICES := \
-    twrp_zahedan-eng
+    twrp_zahedan-ap2a-eng

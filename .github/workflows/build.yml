@@ -33,15 +33,14 @@ jobs:
       - name: Configure swap for Soong
         run: |
           set -euxo pipefail
-          # ubuntu-latest has ~16 GiB RAM; soong_build's Go link step can spike
-          # past that with -j4 and get SIGTERM-killed by the runner/OOM watchdog.
-          SWAPFILE=/swapfile
-          if [ ! -f "$SWAPFILE" ]; then
-            sudo fallocate -l 8G "$SWAPFILE"
-            sudo chmod 600 "$SWAPFILE"
-            sudo mkswap "$SWAPFILE"
-            sudo swapon "$SWAPFILE"
-          fi
+          # ubuntu-latest has ~15.6 GiB RAM and only 3 GiB swap; soong_build can
+          # spike past that and get SIGTERM-killed by the runner/OOM watchdog.
+          # /swapfile already exists on the runner, so add a separate swapfile.
+          SWAPFILE=/twrp-swapfile
+          sudo fallocate -l 8G "$SWAPFILE"
+          sudo chmod 600 "$SWAPFILE"
+          sudo mkswap "$SWAPFILE"
+          sudo swapon "$SWAPFILE"
           free -h
 
       - name: Install build dependencies
@@ -107,7 +106,7 @@ jobs:
           # AOSP/TWRP envsetup and build scripts are not nounset-safe.
           set +u
           source build/envsetup.sh
-          lunch twrp_zahedan-eng || lunch twrp_zahedan-ap2a-eng
+          lunch twrp_zahedan-ap2a-eng
           mka -j2 vendorbootimage
           echo "OUT=${OUT:-}"
           test -f "${OUT}/vendor_boot.img"
