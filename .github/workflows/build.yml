@@ -83,19 +83,18 @@ jobs:
 
       - name: Build vendor_boot image
         run: |
-          set -exo pipefail
+          set -eo pipefail
           cd ~/twrp
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL=C
-          # AOSP/TWRP envsetup is not nounset-safe.
+          # AOSP/TWRP envsetup and build scripts are not nounset-safe.
           set +u
           source build/envsetup.sh
-          set -u
           lunch twrp_zahedan-eng || lunch twrp_zahedan-ap2a-eng
           mka -j4 vendorbootimage
           echo "OUT=${OUT:-}"
-          test -f "$OUT/vendor_boot.img"
-          ls -lah "$OUT"/vendor_boot*.img "$OUT"/recovery*.img 2>/dev/null || true
+          test -f "${OUT}/vendor_boot.img"
+          ls -lah "${OUT}"/vendor_boot*.img "${OUT}"/recovery*.img 2>/dev/null || true
 
       - name: Verify vendor_boot contents
         run: |
