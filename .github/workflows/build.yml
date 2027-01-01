@@ -30,6 +30,20 @@ jobs:
           sudo docker image prune -af || true
           df -h
 
+      - name: Configure swap for Soong
+        run: |
+          set -euxo pipefail
+          # ubuntu-latest has ~16 GiB RAM; soong_build's Go link step can spike
+          # past that with -j4 and get SIGTERM-killed by the runner/OOM watchdog.
+          SWAPFILE=/swapfile
+          if [ ! -f "$SWAPFILE" ]; then
+            sudo fallocate -l 8G "$SWAPFILE"
+            sudo chmod 600 "$SWAPFILE"
+            sudo mkswap "$SWAPFILE"
+            sudo swapon "$SWAPFILE"
+          fi
+          free -h
+
       - name: Install build dependencies
         run: |
           set -euxo pipefail
@@ -87,14 +101,25 @@ jobs:
           cd ~/twrp
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL=C
+          # Keep Go/ninja parallelism modest to avoid runner memory kills.
+          export GOMAXPROCS=2
+          export GOFLAGS=-p=2
           # AOSP/TWRP envsetup and build scripts are not nounset-safe.
           set +u
           source build/envsetup.sh
           lunch twrp_zahedan-eng || lunch twrp_zahedan-ap2a-eng
-          mka -j4 vendorbootimage
+          mka -j2 vendorbootimage
           echo "OUT=${OUT:-}"
           test -f "${OUT}/vendor_boot.img"
           ls -lah "${OUT}"/vendor_boot*.img "${OUT}"/recovery*.img 2>/dev/null || true
+
+      - name: Diagnose on failure
+        if: failure()
+        run: |
+          free -h || true
+          cat /sys/fs/cgroup/memory.peak 2>/dev/null || true
+          cat /sys/fs/cgroup/memory.events 2>/dev/null || true
+          df -h || true
 
       - name: Verify vendor_boot contents
         run: |
