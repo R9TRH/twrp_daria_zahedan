@@ -24,3 +24,9 @@ in the synced `system/security` tree; `keystore2` is used).
 ## 0003-prebuilt-drop-hidl-boot-keystore.patch
 Drop relink/install of HIDL boot@1.x services and missing `keystore`/`keystore_auth`
 binaries from `prebuilt/Android.mk`. Keeps `bootctl` and `update_engine_sideload`.
+
+## external-guava/0001-guava-prebuilt.patch
+Apply from `external/guava` in the TWRP AOSP checkout. Replaces the `guava`
+`java_library` (whose host variant is disabled in this minimal
+`ALLOW_MISSING_DEPENDENCIES` build) with a `java_import_host` backed by a
+prebuilt Guava jar, so `tools/platform-compat` annotation processors build.

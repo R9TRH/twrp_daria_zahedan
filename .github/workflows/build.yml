@@ -94,6 +94,26 @@ jobs:
             git apply -v "$p"
           done
 
+      - name: Provide Guava for host java tools
+        run: |
+          set -euxo pipefail
+          GUAVA_DIR="$HOME/twrp/external/guava"
+          if [ ! -f "$GUAVA_DIR/Android.bp" ]; then
+            echo "external/guava missing after repo sync; cloning tag directly"
+            rm -rf "$GUAVA_DIR"
+            git clone --depth=1 -b android-14.0.0_r67 \
+              https://android.googlesource.com/platform/external/guava "$GUAVA_DIR"
+          fi
+          cd "$GUAVA_DIR"
+          for p in "$HOME/twrp/device/daria/zahedan/patches/external-guava/"*.patch; do
+            git apply -v "$p"
+          done
+          curl -fsSL \
+            https://repo1.maven.org/maven2/com/google/guava/guava/33.4.0-jre/guava-33.4.0-jre.jar \
+            -o guava.jar
+          grep -n 'name: "guava"' Android.bp
+          ls -lh guava.jar
+
       - name: Build vendor_boot image
         run: |
           set -eo pipefail

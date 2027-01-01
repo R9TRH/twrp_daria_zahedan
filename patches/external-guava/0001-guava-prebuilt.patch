@@ -1,0 +1,29 @@
+--- a/Android.bp
++++ b/Android.bp
+@@ -66,23 +66,10 @@
+ // expected, and you can accept safely (a single gerrit "merge commit" change
+ // will be created).
+ 
+-java_library {
++// TWRP vendor_boot build: use a prebuilt Guava jar for host tools.
++java_import_host {
+     name: "guava",
+-    host_supported: true,
+-    hostdex: true,
+-    sdk_version: "core_current",
+-    target: {
+-        android: {
+-            static_libs: ["guava-android"],
+-        },
+-        host: {
+-            static_libs: ["guava-jre"],
+-        },
+-    },
+-    apex_available: [
+-        "//apex_available:platform",
+-        "//apex_available:anyapex",
+-    ],
++    jars: ["guava.jar"],
+ }
+ 
+ java_library {
